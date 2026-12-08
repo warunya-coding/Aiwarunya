@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Kodchasan', 'Noto Sans Thai', sans-serif;
+    --font-body: 'Noto Sans Thai', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --color-sky: #38BDF8;
+    --color-royal: #2563EB;
+    --color-lavender: #A78BFA;
+    --color-mint: #34D399;
+    --color-sunshine: #FDE047;
+    --color-coral: #FB7185;
+    --color-cream: #FFFDF5;
+    --color-navy: #1E3A8A;
+  }
+
+  html {
+    font-family: var(--font-body);
+    color: var(--color-navy);
+    background-color: var(--color-cream);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Soft 3D Kid-Friendly Tactile Buttons (No generic glow or neon clutter) */
+.btn-soft-3d {
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 0 0 rgba(30, 58, 138, 0.18), 0 8px 18px -6px rgba(37, 99, 235, 0.22);
+}
+.btn-soft-3d:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 0 rgba(30, 58, 138, 0.2), 0 12px 22px -6px rgba(37, 99, 235, 0.28);
+}
+.btn-soft-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 rgba(30, 58, 138, 0.2), 0 3px 8px -3px rgba(37, 99, 235, 0.18);
+}
+
+/* Accessibility text scale classes */
+html.text-scale-lg {
+  font-size: 18px;
+}
+html.text-scale-xl {
+  font-size: 20px;
+}
+
+/* Reduced motion support */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Print stylesheet for A4 Landscape Certificates & Teacher Reports */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-certificate {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(30, 58, 138, 0.04);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.24);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.42);
+}

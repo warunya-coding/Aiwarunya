@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student or teacher profile and saved learning progress",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nickname": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "grade": { "type": "string", "enum": ["p4", "p5", "p6"] },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "avatarId": { "type": "string", "maxLength": 40 },
+        "outfitId": { "type": "string", "maxLength": 40 },
+        "accentColor": { "type": "string", "maxLength": 20 },
+        "xp": { "type": "number" },
+        "stars": { "type": "number" },
+        "crystals": { "type": "number" },
+        "completedStagesCount": { "type": "number" },
+        "completedLabsCount": { "type": "number" },
+        "badgesCount": { "type": "number" },
+        "classroomCode": { "type": "string", "maxLength": 24 },
+        "progressData": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "nickname", "grade", "role", "xp", "stars", "crystals", "createdAt", "updatedAt"]
+    },
+    "LabNotebookEntry": {
+      "title": "LabNotebookEntry",
+      "description": "Recorded scientific experiment entry in student Digital Lab Notebook",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "labId": { "type": "string", "maxLength": 40 },
+        "stageId": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "hypothesis": { "type": "string", "maxLength": 800 },
+        "observations": { "type": "string", "maxLength": 1500 },
+        "conclusion": { "type": "string", "maxLength": 1000 },
+        "variablesSummary": { "type": "string", "maxLength": 1000 },
+        "resultSummary": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "labId", "title", "hypothesis", "observations", "conclusion", "createdAt", "updatedAt"]
+    },
+    "AIProject": {
+      "title": "AIProject",
+      "description": "Student AI Innovation Project designed in AI Project Studio",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grade": { "type": "string", "enum": ["p4", "p5", "p6"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "problem": { "type": "string", "maxLength": 1000 },
+        "goal": { "type": "string", "maxLength": 800 },
+        "targetUsers": { "type": "string", "maxLength": 400 },
+        "dataPlan": { "type": "string", "maxLength": 1000 },
+        "modelDesign": { "type": "string", "maxLength": 1000 },
+        "testResult": { "type": "string", "maxLength": 1000 },
+        "ethicsSafety": { "type": "string", "maxLength": 1000 },
+        "selfScore": { "type": "number" },
+        "teacherScore": { "type": "number" },
+        "teacherFeedback": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["draft", "submitted", "approved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "grade", "title", "problem", "status", "createdAt", "updatedAt"]
+    },
+    "CertificateRecord": {
+      "title": "CertificateRecord",
+      "description": "Issued completion certificate record after meeting strict mastery criteria",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "certificateType": { "type": "string", "enum": ["ai_explorer", "ai_trainer", "ai_creator", "ai_grand_master"] },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "maxLength": 160 },
+        "gradeLabel": { "type": "string", "maxLength": 40 },
+        "scorePercent": { "type": "number" },
+        "serialNumber": { "type": "string", "maxLength": 64 },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "certificateType", "studentName", "serialNumber", "scorePercent", "issuedAt"]
+    },
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Teacher-managed classroom for Grade 4-6 AI instruction",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "schoolName": { "type": "string", "maxLength": 160 },
+        "grade": { "type": "string", "enum": ["p4", "p5", "p6"] },
+        "joinCode": { "type": "string", "minLength": 4, "maxLength": 16, "pattern": "^[A-Z0-9]+$" },
+        "passThreshold": { "type": "number" },
+        "unlockedStagesMax": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "teacherId", "name", "grade", "joinCode", "passThreshold", "createdAt", "updatedAt"]
+    },
+    "ClassroomMember": {
+      "title": "ClassroomMember",
+      "description": "Student roster record inside a teacher classroom",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classroomId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentUid": { "type": "string", "maxLength": 128 },
+        "nickname": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "grade": { "type": "string", "enum": ["p4", "p5", "p6"] },
+        "xp": { "type": "number" },
+        "stars": { "type": "number" },
+        "completedStagesCount": { "type": "number" },
+        "preTestPercent": { "type": "number" },
+        "postTestPercent": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "classroomId", "teacherId", "nickname", "grade", "xp", "stars", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated student/teacher profile and progress"
+    },
+    "/users/{userId}/notebooks/{notebookId}": {
+      "schema": { "$ref": "#/entities/LabNotebookEntry" },
+      "description": "Student Digital Lab Notebook entries"
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/AIProject" },
+      "description": "Student AI Innovation Projects"
+    },
+    "/users/{userId}/certificates/{certId}": {
+      "schema": { "$ref": "#/entities/CertificateRecord" },
+      "description": "Student earned completion certificates"
+    },
+    "/classrooms/{classroomId}": {
+      "schema": { "$ref": "#/entities/Classroom" },
+      "description": "Teacher-managed classrooms"
+    },
+    "/classrooms/{classroomId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/ClassroomMember" },
+      "description": "Students enrolled in a classroom"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AI ADVENTURE & VIRTUAL LAB 3D",
+  "description": "ผจญภัยโลกปัญญาประดิษฐ์และห้องปฏิบัติการเสมือนจริง สำหรับนักเรียนชั้นประถมศึกษาปีที่ 4–6 พร้อมโลก 3 มิติ 3 โลก 36 ด่าน ห้องทดลองเสมือนจริง 15 ห้อง ระบบฝึกสอน AI เขียนโปรแกรมแบบบล็อก สมุดบันทึก และระบบสำหรับครู",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

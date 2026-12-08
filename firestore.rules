@@ -1,0 +1,364 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Hardened Primitives ===
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'warunya.naja@gmail.com'
+      );
+    }
+
+    function isValidGrade(grade) {
+      return grade in ['p4', 'p5', 'p6'];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is string && ts.size() >= 10 && ts.size() <= 40;
+    }
+
+    // === Validation Blueprints ===
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'nickname', 'grade', 'role', 'xp', 'stars', 'crystals', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'nickname', 'grade', 'role', 'avatarId', 'outfitId', 'accentColor',
+          'xp', 'stars', 'crystals', 'completedStagesCount', 'completedLabsCount',
+          'badgesCount', 'classroomCode', 'progressData', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 60
+        && isValidGrade(data.grade)
+        && data.role in ['student', 'teacher', 'admin']
+        && (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 40))
+        && (!('outfitId' in data) || (data.outfitId is string && data.outfitId.size() <= 40))
+        && (!('accentColor' in data) || (data.accentColor is string && data.accentColor.size() <= 20))
+        && data.xp is number && data.xp >= 0 && data.xp <= 1000000
+        && data.stars is number && data.stars >= 0 && data.stars <= 108
+        && data.crystals is number && data.crystals >= 0 && data.crystals <= 36
+        && (!('completedStagesCount' in data) || (data.completedStagesCount is number && data.completedStagesCount >= 0 && data.completedStagesCount <= 36))
+        && (!('completedLabsCount' in data) || (data.completedLabsCount is number && data.completedLabsCount >= 0 && data.completedLabsCount <= 15))
+        && (!('badgesCount' in data) || (data.badgesCount is number && data.badgesCount >= 0 && data.badgesCount <= 20))
+        && (!('classroomCode' in data) || (data.classroomCode is string && data.classroomCode.size() <= 24))
+        && (!('progressData' in data) || data.progressData is map)
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotebookEntry(data, userId, notebookId) {
+      return data.keys().hasAll(['id', 'ownerId', 'labId', 'title', 'hypothesis', 'observations', 'conclusion', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'labId', 'stageId', 'title', 'hypothesis',
+          'observations', 'conclusion', 'variablesSummary', 'resultSummary',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == notebookId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.labId is string && data.labId.size() >= 1 && data.labId.size() <= 40
+        && (!('stageId' in data) || (data.stageId is number && data.stageId >= 0 && data.stageId <= 36))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.hypothesis is string && data.hypothesis.size() <= 800
+        && data.observations is string && data.observations.size() <= 1500
+        && data.conclusion is string && data.conclusion.size() <= 1000
+        && (!('variablesSummary' in data) || (data.variablesSummary is string && data.variablesSummary.size() <= 1000))
+        && (!('resultSummary' in data) || (data.resultSummary is string && data.resultSummary.size() <= 1000))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAIProject(data, userId, projectId) {
+      return data.keys().hasAll(['id', 'ownerId', 'grade', 'title', 'problem', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'grade', 'title', 'problem', 'goal', 'targetUsers',
+          'dataPlan', 'modelDesign', 'testResult', 'ethicsSafety',
+          'selfScore', 'teacherScore', 'teacherFeedback', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == projectId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId
+        && isValidGrade(data.grade)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.problem is string && data.problem.size() <= 1000
+        && (!('goal' in data) || (data.goal is string && data.goal.size() <= 800))
+        && (!('targetUsers' in data) || (data.targetUsers is string && data.targetUsers.size() <= 400))
+        && (!('dataPlan' in data) || (data.dataPlan is string && data.dataPlan.size() <= 1000))
+        && (!('modelDesign' in data) || (data.modelDesign is string && data.modelDesign.size() <= 1000))
+        && (!('testResult' in data) || (data.testResult is string && data.testResult.size() <= 1000))
+        && (!('ethicsSafety' in data) || (data.ethicsSafety is string && data.ethicsSafety.size() <= 1000))
+        && (!('selfScore' in data) || (data.selfScore is number && data.selfScore >= 0 && data.selfScore <= 100))
+        && (!('teacherScore' in data) || (data.teacherScore is number && data.teacherScore >= 0 && data.teacherScore <= 100))
+        && (!('teacherFeedback' in data) || (data.teacherFeedback is string && data.teacherFeedback.size() <= 1000))
+        && data.status in ['draft', 'submitted', 'approved']
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCertificate(data, userId, certId) {
+      return data.keys().hasAll(['id', 'ownerId', 'certificateType', 'studentName', 'serialNumber', 'scorePercent', 'issuedAt'])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'certificateType', 'studentName', 'schoolName',
+          'gradeLabel', 'scorePercent', 'serialNumber', 'issuedAt'
+        ])
+        && data.id is string && data.id == certId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.certificateType in ['ai_explorer', 'ai_trainer', 'ai_creator', 'ai_grand_master']
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 160))
+        && (!('gradeLabel' in data) || (data.gradeLabel is string && data.gradeLabel.size() <= 40))
+        && data.scorePercent is number && data.scorePercent >= 80 && data.scorePercent <= 100
+        && data.serialNumber is string && data.serialNumber.size() >= 6 && data.serialNumber.size() <= 64
+        && isValidTimestamp(data.issuedAt);
+    }
+
+    function isValidClassroom(data, classroomId) {
+      return data.keys().hasAll(['id', 'teacherId', 'name', 'grade', 'joinCode', 'passThreshold', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'teacherId', 'name', 'schoolName', 'grade', 'joinCode',
+          'passThreshold', 'unlockedStagesMax', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == classroomId && isValidId(data.id)
+        && data.teacherId is string && isValidId(data.teacherId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 160))
+        && isValidGrade(data.grade)
+        && data.joinCode is string && data.joinCode.size() >= 4 && data.joinCode.size() <= 16 && data.joinCode.matches('^[A-Z0-9]+$')
+        && data.passThreshold is number && data.passThreshold >= 50 && data.passThreshold <= 100
+        && (!('unlockedStagesMax' in data) || (data.unlockedStagesMax is number && data.unlockedStagesMax >= 1 && data.unlockedStagesMax <= 36))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClassroomMember(data, classroomId, memberId) {
+      return data.keys().hasAll(['id', 'classroomId', 'teacherId', 'nickname', 'grade', 'xp', 'stars', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'classroomId', 'teacherId', 'studentUid', 'nickname', 'grade',
+          'xp', 'stars', 'completedStagesCount', 'preTestPercent', 'postTestPercent',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == memberId && isValidId(data.id)
+        && data.classroomId is string && data.classroomId == classroomId
+        && data.teacherId is string && isValidId(data.teacherId)
+        && (!('studentUid' in data) || (data.studentUid is string && data.studentUid.size() <= 128))
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 80
+        && isValidGrade(data.grade)
+        && data.xp is number && data.xp >= 0 && data.xp <= 1000000
+        && data.stars is number && data.stars >= 0 && data.stars <= 108
+        && (!('completedStagesCount' in data) || (data.completedStagesCount is number && data.completedStagesCount >= 0 && data.completedStagesCount <= 36))
+        && (!('preTestPercent' in data) || (data.preTestPercent is number && data.preTestPercent >= 0 && data.preTestPercent <= 100))
+        && (!('postTestPercent' in data) || (data.postTestPercent is number && data.postTestPercent >= 0 && data.postTestPercent <= 100))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    // === Admins Collection ===
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // === Users & Owner-Isolated Subcollections ===
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().role == 'student';
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().role == existing().role
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'nickname', 'grade', 'avatarId', 'outfitId', 'accentColor',
+              'xp', 'stars', 'crystals', 'completedStagesCount', 'completedLabsCount',
+              'badgesCount', 'classroomCode', 'progressData', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /notebooks/{notebookId} {
+        allow get: if isValidId(userId) && isValidId(notebookId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(notebookId)
+          && isOwner(userId)
+          && isValidNotebookEntry(incoming(), userId, notebookId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(notebookId)
+          && isValidNotebookEntry(incoming(), userId, notebookId)
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && incoming().ownerId == existing().ownerId
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'hypothesis', 'observations', 'conclusion',
+                'variablesSummary', 'resultSummary', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isValidId(userId) && isValidId(notebookId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /projects/{projectId} {
+        allow get: if isValidId(userId) && isValidId(projectId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(projectId)
+          && isOwner(userId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().status in ['draft', 'submitted']
+          && isValidAIProject(incoming(), userId, projectId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerified()
+          && isValidId(userId) && isValidId(projectId)
+          && isValidAIProject(incoming(), userId, projectId)
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && existing().status != 'approved'
+              && incoming().status in ['draft', 'submitted']
+              && incoming().ownerId == existing().ownerId
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'grade', 'problem', 'goal', 'targetUsers',
+                'dataPlan', 'modelDesign', 'testResult', 'ethicsSafety',
+                'selfScore', 'status', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isValidId(userId) && isValidId(projectId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /certificates/{certId} {
+        allow get: if isValidId(userId) && isValidId(certId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isVerified()
+          && isValidId(userId) && isValidId(certId)
+          && isOwner(userId)
+          && isValidCertificate(incoming(), userId, certId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        // Terminal State Locking: Issued certificates cannot be altered by students
+        allow update: if isAdmin() && isValidId(userId) && isValidId(certId) && isValidCertificate(incoming(), userId, certId);
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(certId);
+      }
+    }
+
+    // === Teacher Classrooms ===
+    match /classrooms/{classroomId} {
+      allow get: if isValidId(classroomId) && isSignedIn() && (existing().teacherId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.teacherId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(classroomId)
+        && incoming().teacherId == request.auth.uid
+        && isValidClassroom(incoming(), classroomId);
+
+      allow update: if isVerified()
+        && isValidId(classroomId)
+        && isValidClassroom(incoming(), classroomId)
+        && (
+          isAdmin() ||
+          (
+            existing().teacherId == request.auth.uid
+            && incoming().teacherId == existing().teacherId
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'schoolName', 'grade', 'passThreshold', 'unlockedStagesMax', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(classroomId) && isSignedIn() && (existing().teacherId == request.auth.uid || isAdmin());
+
+      // Master Gate on Classroom Members subcollection
+      match /members/{memberId} {
+        allow get: if isValidId(classroomId) && isValidId(memberId) && isSignedIn() && (
+          get(/databases/$(database)/documents/classrooms/$(classroomId)).data.teacherId == request.auth.uid || isAdmin()
+        );
+        allow list: if isValidId(classroomId) && isSignedIn() && (
+          get(/databases/$(database)/documents/classrooms/$(classroomId)).data.teacherId == request.auth.uid || isAdmin()
+        );
+
+        allow create: if isVerified()
+          && isValidId(classroomId) && isValidId(memberId)
+          && isValidClassroomMember(incoming(), classroomId, memberId)
+          && incoming().teacherId == request.auth.uid
+          && get(/databases/$(database)/documents/classrooms/$(classroomId)).data.teacherId == request.auth.uid;
+
+        allow update: if isVerified()
+          && isValidId(classroomId) && isValidId(memberId)
+          && isValidClassroomMember(incoming(), classroomId, memberId)
+          && (
+            isAdmin() ||
+            (
+              get(/databases/$(database)/documents/classrooms/$(classroomId)).data.teacherId == request.auth.uid
+              && incoming().teacherId == existing().teacherId
+              && incoming().classroomId == existing().classroomId
+              && incoming().createdAt == existing().createdAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'nickname', 'grade', 'xp', 'stars', 'completedStagesCount',
+                'preTestPercent', 'postTestPercent', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isValidId(classroomId) && isValidId(memberId) && isSignedIn() && (
+          get(/databases/$(database)/documents/classrooms/$(classroomId)).data.teacherId == request.auth.uid || isAdmin()
+        );
+      }
+    }
+  }
+}
